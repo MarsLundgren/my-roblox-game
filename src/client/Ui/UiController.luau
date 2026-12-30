@@ -13,6 +13,7 @@ local Widgets = require(script.Parent:WaitForChild("Widgets"))
 local Hud = require(script.Parent:WaitForChild("Hud"))
 local FrameData = require(script.Parent:WaitForChild("Flight"):WaitForChild("FrameData"))
 local Fit = require(script.Parent.Flight:WaitForChild("Fit"))
+local CockpitControls = require(script.Parent:WaitForChild("CockpitControls"))
 
 local UiController = {}
 
@@ -21,7 +22,9 @@ type Module = { Update: (dt: number) -> (), Destroy: () -> () }
 local controllers: { [string]: any } = {}
 local modules: { [string]: Module } = {}
 -- Extra interface modules registered by other UI code: name -> constructor.
-local factories: { [string]: (controllers: any) -> Module } = {}
+local factories: { [string]: (controllers: any) -> Module } = {
+	CockpitControls = CockpitControls.new,
+}
 
 local function build()
 	if modules.Hud then

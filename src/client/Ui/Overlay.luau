@@ -7,11 +7,13 @@
 --     the lock stage, lock progress, name, class, distance and health.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Walker")
 local Theme = require(Shared:WaitForChild("Ui"):WaitForChild("Theme"))
+local WalkerQuery = require(Shared:WaitForChild("Util"):WaitForChild("WalkerQuery"))
 
 local Client = script.Parent.Parent
 local Net = require(Client:WaitForChild("Net"))
@@ -250,6 +252,88 @@ local function step()
 	targetLabel.TextColor3 = color
 end
 
+------------------------------------------------------------------------------
+-- Pilot ID card (shown on boarding and when the engine comes online)
+------------------------------------------------------------------------------
+
+local card: Frame? = nil
+local cardLabel: TextLabel? = nil
+local cardToken = 0
+
+local function showCard(model: Model)
+	local frame, text = card, cardLabel
+	if not frame or not text then
+		return
+	end
+	local s = WalkerQuery.Snapshot(model)
+	local engine = if s.Power == "OPERATIONAL" then "ONLINE"
+		elseif s.Power == "STARTING" then "STARTING"
+		elseif (s.Health.Engine or 1) <= 0 then "FAILED"
+		else "OFFLINE"
+	local weapon = controllers.WeaponController
+	local weapons = if weapon then weapon.Status() else "OFFLINE"
+	text.Text = table.concat({
+		"UNIT DESIGNATION: " .. s.Designation,
+		"PILOT: " .. (if s.PilotDisplayName ~= "" then s.PilotDisplayName else Players.LocalPlayer.DisplayName),
+		"CLASSIFICATION: " .. s.Classification,
+		"SERIAL: " .. s.Serial,
+		"STATUS: " .. Format.StateLabel(s.State),
+		"ENGINE: " .. engine,
+		"WEAPONS: " .. weapons,
+	}, "\n")
+	frame.Visible = true
+	cardToken += 1
+	local token = cardToken
+	task.delay(6, function()
+		if cardToken == token and card then
+			card.Visible = false
+		end
+	end)
+end
+
+local function buildCard()
+	local frame = Instance.new("Frame")
+	frame.Name = "PilotIdCard"
+	frame.AnchorPoint = Vector2.new(0, 0.5)
+	frame.Position = UDim2.new(0, 24, 0.42, 0)
+	frame.Size = UDim2.fromOffset(330, 168)
+	frame.BackgroundColor3 = Theme.Colors.Panel
+	frame.BackgroundTransparency = 0.1
+	frame.Visible = false
+	frame.Parent = screen
+	corner(frame, 6)
+	stroke(frame, Theme.Colors.Stroke, 1)
+	cardLabel = Widgets.Label({
+		Text = "",
+		Parent = frame,
+		Position = UDim2.fromOffset(12, 10),
+		Size = UDim2.new(1, -24, 1, -20),
+		TextSize = 15,
+		YAlignment = Enum.TextYAlignment.Top,
+		Wrapped = true,
+	})
+	card = frame
+	local watched: RBXScriptConnection? = nil
+	local function watch(model: Model?)
+		if watched then
+			watched:Disconnect()
+			watched = nil
+		end
+		if not model then
+			frame.Visible = false
+			return
+		end
+		showCard(model)
+		watched = model:GetAttributeChangedSignal("PowerState"):Connect(function()
+			if model:GetAttribute("PowerState") == "OPERATIONAL" then
+				showCard(model)
+			end
+		end)
+	end
+	WalkerWatcher.PilotChanged:Connect(watch)
+	watch(WalkerWatcher.Piloted())
+end
+
 function Overlay.Init(registry: { [string]: any })
 	controllers = registry
 end
@@ -299,6 +383,7 @@ function Overlay.Start()
 	progressBar.Size = UDim2.new(0, 0, 1, 0)
 	progressBar.Parent = track
 
+	buildCard()
 	Net.Notify:Connect(onNotify)
 	RunService.RenderStepped:Connect(step)
 end
