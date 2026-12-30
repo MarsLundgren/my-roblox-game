@@ -192,12 +192,15 @@ VehicleController.Unboard(record, reason: string?)
 VehicleController.Destroy(record, cause: string)
 VehicleController.Notify(player, text: string, level: "Info"|"Warning"|"Critical"|"Success")
 VehicleController.CanControl(player, record): boolean  -- is pilot and walker not destroyed
+VehicleController.RefreshHealth(record)                -- recompute Effects/flags/attributes after an external
+                                                       -- health change (repairs); fires ComponentFailed/Destroyed as needed
 VehicleController.Events: { [string]: Signal }        -- see "Server events" below
 
 -- Combat
 Combat.Fire(player, record, args): (boolean, string?)  -- called by VehicleController.HandleCommand "Fire"
 Combat.RegisterTarget(model: Model)                     -- training targets (TestRange) and any WalkerTarget tag
-Combat.Events: { TargetDestroyed: Signal, Hit: Signal }
+Combat.ValidateLock(record, targetId: string): (boolean, string?)  -- target alive, in range, inside the gun cone
+Combat.Events: { Fired: Signal, Hit: Signal, TargetDestroyed: Signal }
 
 -- Deployment
 Deployment.Deploy(player, padId: string?): (boolean, string?)
@@ -222,8 +225,14 @@ TestRange.Pads(): { BasePart }, TestRange.Bays(): { BasePart }
 `ModeChanged(record, mode)`, `CrouchChanged(record, on)`, `ShieldChanged(record, active)`,
 `ComponentDamaged(record, component, amount, source)`, `ComponentFailed(record, component)`,
 `Destroyed(record, cause, source)`, `Moved(record, distance)` (per second while piloted, clamped).
-Combat: `Hit(record?, targetModel?, shooter, damage, component?)`, `TargetDestroyed(targetModel, shooter)`.
-Mission and Stats listen to these to update lessons, statistics and XP.
+Combat: `Fired(record, shooter)`, `Hit(record?, targetModel?, shooter, damage, component?)`,
+`TargetDestroyed(targetModel, shooter)`.
+
+Statistics ownership (prevents double counting): **Stats** listens to the VehicleController and Combat
+events and is the only module that counts piloting time, distance, jumps, engine starts, shots, hits,
+targets destroyed, walkers destroyed and times destroyed (and awards the matching XP). **Mission** calls
+`Stats.Add`/`Stats.Award` directly for lessons and repairs; **Deployment** for deployments. Nobody else
+touches statistics or XP.
 
 ### VehicleController loop (Heartbeat)
 
@@ -254,7 +263,7 @@ attributes are written immediately.
 
 ## 5. Client
 
-`init.client.luau` waits for `game:IsLoaded()`, starts `Net` and `WalkerWatcher`, requires the
+`init.client.luau` waits for `game:IsLoaded()`, starts `Net`, `WalkerWatcher` and `ProfileStore`, requires the
 controllers, calls `Init(controllers)` then `Start()` on each, in this order:
 
 | Controller | File | Responsibility |
@@ -285,6 +294,8 @@ AudioController.UiSound(name: string)                    -- registered with Widg
 
 InputController.Intent(): { Throttle: number, Turn: number, FireHeld: boolean, LockHeld: boolean }
 InputController.CursorMode(): boolean                    -- true while the mouse cursor is free
+InputController.SetCursorOverride(reason: string, on: boolean)  -- e.g. menus force a free cursor while open
+InputController.Trigger(name: string)                   -- fire an action as if its key was pressed (UI buttons)
 InputController.Action: Signal (name: string)           -- "Jump","Crouch","CycleMode","Shield","Camera","Engine",
                                                          -- "Exit","Scan","Diagnostics","Menu","SwitchTarget","Cursor"
 
@@ -313,8 +324,37 @@ WeaponController.Aim(): { GunYaw: number, GunPitch: number, Limited: boolean, Ai
 WeaponController.Fired: Signal ()
 ```
 
+Client shared helpers also include `ProfileStore.luau` (cache of the server's `Profile` snapshot,
+`Changed` signal, `Refresh()`).
+
+### Action routing (who handles each `InputController.Action`)
+
+| Action | Handler | Result |
+|---|---|---|
+| Engine, CycleMode, Crouch, Jump, Shield, Scan, Exit | PilotController | `Net.Command(...)` (`Engine {On}`, `MoveMode {Mode}`, `Crouch {On}`, `Jump`, `Shield {On}`, `Scan`, `Exit`) |
+| Camera | CameraController | toggle External / Cockpit |
+| SwitchTarget | TargetingController | next candidate |
+| Menu, Diagnostics | UiController → MenuController | toggle menu / diagnostics tab |
+| Cursor | InputController itself | toggles cursor mode |
+| Fire (held), Lock (held) | `Intent()` read by WeaponController / TargetingController | |
+
+UI buttons call `InputController.Trigger(name)` so a button and its hotkey always do the same thing.
+
+### Conventions
+
+* Gun aim: `AimYaw` > 0 turns the gun to the pilot's **left** (rotation about +Y), `AimPitch` > 0 raises it
+  (rotation about +X). Gun motor `Transform = CFrame.Angles(0, yaw, 0) * CFrame.Angles(pitch, 0, 0)`.
+  Limits: `|yaw| ≤ Config.Rig.GunYawLimit`, `-GunPitchDown ≤ pitch ≤ GunPitchUp` (degrees).
+* For the piloted walker the animator uses `WeaponController.Aim()` (local, responsive); for everybody
+  else it uses the `AimYaw`/`AimPitch` attributes.
+* Times in attributes (`*At`, `*Until`) are `workspace:GetServerTimeNow()` values on both sides.
+* Hull frame: the walker's yaw-only frame at the model origin; `Root.CFrame * CFrame.new(-RootOffset)`
+  gives the model origin while standing.
+
 UI modules (`src/client/Ui/*`) each export `new(controllers, screen?) -> { Update: (dt) -> (), Destroy: () -> () }`
-or `Mount/Unmount`; `UiController` owns them and drives `Update` from one RenderStepped connection.
+; `UiController` owns them and drives `Update` from one RenderStepped connection.
+`Ui/MenuController.luau` exports `new(controllers) -> { Update(self, dt), Destroy(self), Toggle(self, tab: string?), IsOpen(self): boolean }`
+with tabs "Cockpit", "Mission", "Diagnostics", "Deployment", "Customization", "Statistics", "Settings".
 Every interface reads real data: attributes via `WalkerQuery.Snapshot`, profile via `Notify "Profile"`,
 targeting from `TargetingController`. Buttons send real commands and show disabled states with a reason
 when the server would refuse.

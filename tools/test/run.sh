@@ -3,5 +3,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 mkdir -p build
-rojo build default.project.json --output build/test.rbxl > /dev/null
-lune run tools/test/run.luau "$@"
+# Unique place file per run so concurrent test runs do not race.
+PLACE=$(mktemp -p build test.XXXXXX.rbxl)
+trap 'rm -f "$PLACE"' EXIT
+rojo build default.project.json --output "$PLACE" > /dev/null
+WALKER_TEST_PLACE="$PLACE" lune run tools/test/run.luau "$@"

@@ -70,9 +70,13 @@ export type MoveMode = "Walk" | "Standard" | "Fast"
 
 Config.Movement = {
 	Modes = {
-		Walk = { Speed = 7, TurnRate = 70, StepLength = 3.4, StepHeight = 1.0, StepDuration = 0.62, BodyBob = 0.18, EngineLoad = 0.25 },
-		Standard = { Speed = 13, TurnRate = 85, StepLength = 4.6, StepHeight = 1.4, StepDuration = 0.46, BodyBob = 0.28, EngineLoad = 0.5 },
-		Fast = { Speed = 21, TurnRate = 95, StepLength = 6.0, StepHeight = 1.9, StepDuration = 0.34, BodyBob = 0.42, EngineLoad = 0.85 },
+		-- StepDuration is the slowest swing; the gait planner shortens swings at speed so the
+		-- body never outruns one stride per step. HipDrop lowers the hull while moving at full
+		-- mode speed (blend with speed fraction): a lower stance gives the digitigrade legs the
+		-- reach a longer stride needs (tuned with the gait simulation in tests/gait.spec.luau).
+		Walk = { Speed = 7, TurnRate = 70, StepLength = 3.4, StepHeight = 1.0, StepDuration = 0.62, BodyBob = 0.18, EngineLoad = 0.25, HipDrop = 0.2 },
+		Standard = { Speed = 13, TurnRate = 85, StepLength = 4.6, StepHeight = 1.4, StepDuration = 0.46, BodyBob = 0.28, EngineLoad = 0.5, HipDrop = 0.6 },
+		Fast = { Speed = 21, TurnRate = 95, StepLength = 5.6, StepHeight = 1.9, StepDuration = 0.34, BodyBob = 0.42, EngineLoad = 0.85, HipDrop = 1.2 },
 	},
 	ModeOrder = { "Walk", "Standard", "Fast" } :: { MoveMode },
 	DefaultMode = "Standard" :: MoveMode,

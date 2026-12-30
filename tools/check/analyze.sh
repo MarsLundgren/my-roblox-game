@@ -9,10 +9,13 @@ DEFS=build/globalTypes.d.luau
 if [ ! -s "$DEFS" ]; then
 	curl -fsSL -o "$DEFS" "https://raw.githubusercontent.com/JohnnyMorganz/luau-lsp/main/scripts/globalTypes.d.luau"
 fi
-rojo sourcemap default.project.json --output build/sourcemap.json
+# Unique sourcemap per run so concurrent checks do not race.
+SOURCEMAP=$(mktemp -p build sourcemap.XXXXXX.json)
+trap 'rm -f "$SOURCEMAP"' EXIT
+rojo sourcemap default.project.json --output "$SOURCEMAP" > /dev/null
 luau-lsp analyze \
 	--platform=roblox \
-	--sourcemap=build/sourcemap.json \
+	--sourcemap="$SOURCEMAP" \
 	--definitions=@roblox="$DEFS" \
 	--base-luaurc=tools/check/base.luaurc \
 	"$@" src

@@ -26,6 +26,7 @@ export type Foot = {
 	Water: boolean,
 	Swinging: boolean,
 	SwingT: number,
+	SwingDuration: number,
 	SwingFrom: Vector3,
 	SwingTo: Vector3,
 	SwingToNormal: Vector3,
@@ -35,6 +36,9 @@ export type Foot = {
 	LastStep: number,
 	Position: Vector3, -- current animated sole position (world)
 	CurrentNormal: Vector3,
+	-- Velocity of this foot's rest spot (body translation + rotation).
+	HomeVelocity: Vector3,
+	LastHome: Vector3?,
 }
 
 export type Params = {
@@ -44,6 +48,10 @@ export type Params = {
 	Asymmetry: number, -- -1..1 (left condition minus right condition)
 	MaxStepUp: number,
 	MaxSlope: number, -- degrees
+	-- Optional: how far ahead of its rest spot (studs, towards the body's front) a
+	-- foot's stance is centred while moving. The digitigrade leg reaches much
+	-- further forward than backward, so strides are biased forward.
+	NeutralOffset: number?,
 }
 
 export type Context = {
@@ -71,6 +79,8 @@ export type GaitPlanner = typeof(setmetatable(
 		LastSide: Side,
 		WasAirborne: boolean,
 		Initialized: boolean,
+		LastYaw: number?,
+		YawRate: number, -- smoothed body yaw rate (rad/s)
 	},
 	GaitPlanner
 ))
@@ -85,6 +95,7 @@ local function newFoot(side: Side, restLocal: Vector3): Foot
 		Water = false,
 		Swinging = false,
 		SwingT = 0,
+		SwingDuration = 0.4,
 		SwingFrom = Vector3.zero,
 		SwingTo = Vector3.zero,
 		SwingToNormal = Vector3.yAxis,
@@ -94,6 +105,8 @@ local function newFoot(side: Side, restLocal: Vector3): Foot
 		LastStep = -math.huge,
 		Position = Vector3.zero,
 		CurrentNormal = Vector3.yAxis,
+		HomeVelocity = Vector3.zero,
+		LastHome = nil,
 	}
 end
 
@@ -104,6 +117,8 @@ function GaitPlanner.new(leftRest: Vector3, rightRest: Vector3, probe: Probe): G
 		LastSide = "Right" :: Side,
 		WasAirborne = false,
 		Initialized = false,
+		LastYaw = nil :: number?,
+		YawRate = 0,
 	}, GaitPlanner)
 end
 
@@ -171,6 +186,26 @@ local function sideParams(params: Params, side: Side): (number, number)
 	return length, duration
 end
 
+local MOVING_SPEED = 0.6 -- studs/s below which the walker is considered standing
+local MIN_SWING = 0.18 -- fastest allowed swing (s)
+local DEFAULT_NEUTRAL = 1.3 -- studs ahead of the rest spot (see Params.NeutralOffset)
+local MAX_LEAD = 3.9 -- furthest a foot may land ahead of its rest spot (leg reach)
+local IDLE_THRESHOLD = 0.6 -- standing: re-step a foot this far from its rest spot
+local MOVING_THRESHOLD = 0.25 -- moving: skip a step that would move the foot less than this
+local MIN_GAP = 0.03 -- double-support time between steps (s)
+
+-- Stride length and swing duration for a side at a given speed. While moving,
+-- the swing gets shorter as speed rises so the body never travels further than
+-- one stride per step (otherwise the planted foot would be dragged out of reach).
+local function strideFor(params: Params, side: Side, speed: number): (number, number)
+	local length, duration = sideParams(params, side)
+	if speed > MOVING_SPEED then
+		duration = math.clamp(length / speed, MIN_SWING, math.max(duration, MIN_SWING))
+	end
+	return length, duration
+end
+GaitPlanner.StrideFor = strideFor
+
 function GaitPlanner.Update(self: GaitPlanner, dt: number, ctx: Context): { FootstepEvent }
 	local events: { FootstepEvent } = {}
 	local params = ctx.Params
@@ -204,15 +239,41 @@ function GaitPlanner.Update(self: GaitPlanner, dt: number, ctx: Context): { Foot
 		return events
 	end
 
-	local vel = horizontal(ctx.Velocity)
-	local speed = vel.Magnitude
-	local moving = speed > 0.6
+	-- Predict where the body will be: translation from the given velocity and
+	-- rotation from the measured yaw rate, so turning (including on the spot) is
+	-- handled like walking and the outer foot of a turn takes longer strides.
+	local bodyVel = horizontal(ctx.Velocity)
+	local _, yaw, _ = ctx.Frame:ToEulerAnglesYXZ()
+	local origin = ctx.Frame.Position
+	if self.LastYaw and dt > 1e-4 then
+		local dYaw = (yaw - (self.LastYaw :: number) + math.pi) % (2 * math.pi) - math.pi
+		local rate = dYaw / dt
+		if math.abs(rate) > 20 then
+			rate = 0 -- snap / teleport, not a real turn
+		end
+		self.YawRate += (rate - self.YawRate) * math.clamp(dt * 12, 0, 1)
+	end
+	self.LastYaw = yaw
+	local yawRate = self.YawRate
+
+	local function frameAt(tau: number): CFrame
+		return CFrame.new(origin + bodyVel * tau) * CFrame.Angles(0, yaw + yawRate * tau, 0)
+	end
+
+	local maxSpeed = 0
+	for _, foot in self.Feet do
+		local a = ctx.Frame:PointToWorldSpace(foot.RestLocal)
+		local b = frameAt(0.05):PointToWorldSpace(foot.RestLocal)
+		foot.HomeVelocity = horizontal(b - a) / 0.05
+		foot.LastHome = a
+		maxSpeed = math.max(maxSpeed, foot.HomeVelocity.Magnitude)
+	end
+	local moving = maxSpeed > MOVING_SPEED
 
 	-- Advance a swinging foot.
 	for _, foot in self.Feet do
 		if foot.Swinging then
-			local _, duration = sideParams(params, foot.Side)
-			foot.SwingT += dt / math.max(duration, 0.05)
+			foot.SwingT += dt / math.max(foot.SwingDuration, 0.05)
 			local t = math.min(foot.SwingT, 1)
 			local e = smoothstep(t)
 			local base = foot.SwingFrom:Lerp(foot.SwingTo, e)
@@ -254,20 +315,61 @@ function GaitPlanner.Update(self: GaitPlanner, dt: number, ctx: Context): { Foot
 		return events
 	end
 
-	-- Decide whether a foot should step.
-	local best: Foot? = nil
-	local bestError = 0
-	for _, foot in self.Feet do
-		local length, duration = sideParams(params, foot.Side)
+	local neutral = params.NeutralOffset or DEFAULT_NEUTRAL
+
+	-- Forward stance bias fades in with translation speed (none when turning on the spot).
+	local neutralNow = neutral * math.clamp(bodyVel.Magnitude / 3, 0, 1)
+
+	-- Where a foot should land if it lifted now, and how far it is from there.
+	local function desired(foot: Foot): (Vector3, number, number)
+		local speed = foot.HomeVelocity.Magnitude
+		local _, duration = strideFor(params, foot.Side, speed)
 		local home = ctx.Frame:PointToWorldSpace(foot.RestLocal)
-		local predicted = home + vel * (duration * 0.5)
-		local err = horizontal(foot.Planted - predicted).Magnitude
-		local threshold = if moving then length * 0.42 else 0.75
-		-- Prefer alternating feet when both qualify.
-		local bias = if foot.Side ~= self.LastSide then 0.15 else 0
-		if err > threshold and err + bias > bestError then
-			best = foot
-			bestError = err + bias
+		if not moving then
+			return home, horizontal(foot.Planted - home).Magnitude, duration
+		end
+		-- Touch down at the spot that is the foot's neutral point half-way through
+		-- the following stance: the body moves for one swing (duration) before
+		-- touchdown and the planted foot then sweeps for about one more swing, so
+		-- aim at the predicted body frame 1.5 swings ahead.
+		local touchdown = frameAt(duration)
+		local mid = frameAt(duration * 1.5)
+		local target = mid:PointToWorldSpace(foot.RestLocal + Vector3.new(0, 0, -neutralNow))
+		-- Keep the touchdown spot inside the leg's forward reach (relative to the body at touchdown).
+		local rel = touchdown:PointToObjectSpace(target) - foot.RestLocal
+		if -rel.Z > MAX_LEAD then
+			rel = Vector3.new(rel.X, rel.Y, -MAX_LEAD)
+			target = touchdown:PointToWorldSpace(foot.RestLocal + rel)
+		end
+		return target, horizontal(foot.Planted - target).Magnitude, duration
+	end
+
+	local best: Foot? = nil
+	local bestTarget = Vector3.zero
+	local bestDuration = params.StepDuration
+	if moving then
+		-- Strict alternation while moving: the foot that did not step last goes next.
+		local candidate = if self.LastSide == "Left" then self.Feet.Right else self.Feet.Left
+		local target, err, duration = desired(candidate)
+		if err > MOVING_THRESHOLD then
+			best, bestTarget, bestDuration = candidate, target, duration
+		else
+			-- That foot is already where it should be; try the other one.
+			local other = if candidate.Side == "Left" then self.Feet.Right else self.Feet.Left
+			local target2, err2, duration2 = desired(other)
+			if err2 > MOVING_THRESHOLD then
+				best, bestTarget, bestDuration = other, target2, duration2
+			end
+		end
+	else
+		local bestError = 0
+		for _, foot in self.Feet do
+			local target, err, duration = desired(foot)
+			local bias = if foot.Side ~= self.LastSide then 0.15 else 0
+			if err > IDLE_THRESHOLD and err + bias > bestError then
+				best, bestTarget, bestDuration = foot, target, duration
+				bestError = err + bias
+			end
 		end
 	end
 	if not best then
@@ -275,23 +377,21 @@ function GaitPlanner.Update(self: GaitPlanner, dt: number, ctx: Context): { Foot
 	end
 	local foot = best :: Foot
 	local other = if foot.Side == "Left" then self.Feet.Right else self.Feet.Left
-	-- Keep a minimum gap between steps so the feet never both leave the ground.
-	if ctx.Now - other.LastStep < 0.08 then
+	-- Standing re-steps keep a short double-support phase. While moving the next
+	-- foot lifts as the previous one lands (a longer pause would stretch the
+	-- planted leg beyond its reach at speed). Both feet are never airborne:
+	-- a foot only lifts once the other one has landed.
+	if not moving and ctx.Now - other.LastStep < MIN_GAP then
 		return events
 	end
 
-	local length, duration = sideParams(params, foot.Side)
 	local home = ctx.Frame:PointToWorldSpace(foot.RestLocal)
-	local lead = vel * duration
-	if lead.Magnitude > length * 0.75 then
-		lead = lead.Unit * length * 0.75
-	end
 	local referenceY = ctx.Frame.Position.Y
-	local target = home + lead
+	local target = bestTarget
 	local hit = self:FindGround(target, referenceY, params)
 	if not hit then
 		-- Shorter step towards home before giving up.
-		target = home + lead * 0.4
+		target = home:Lerp(bestTarget, 0.4)
 		hit = self:FindGround(target, referenceY, params)
 	end
 	if not hit then
@@ -300,6 +400,7 @@ function GaitPlanner.Update(self: GaitPlanner, dt: number, ctx: Context): { Foot
 	local h = hit :: Hit
 	foot.Swinging = true
 	foot.SwingT = 0
+	foot.SwingDuration = bestDuration
 	foot.SwingFrom = foot.Planted
 	foot.SwingTo = h.Position
 	foot.SwingToNormal = h.Normal

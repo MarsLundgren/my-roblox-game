@@ -13,7 +13,7 @@ local roblox = require("@lune/roblox")
 local stdio = require("@lune/stdio")
 local taskLib = require("@lune/task")
 
-local PLACE = "build/test.rbxl"
+local PLACE = process.env.WALKER_TEST_PLACE or "build/test.rbxl"
 local filter = process.args[1]
 
 local game = roblox.deserializePlace(fs.readFile(PLACE))

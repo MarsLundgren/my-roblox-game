@@ -177,6 +177,38 @@ function LegIK.Solve(rig: LegRig, ankleTarget: Vector3, hipOffset: Vector3?): So
 	}
 end
 
+-- Solves both legs for their ankle targets with a shared hip offset. When a
+-- foot is out of reach (rear foot on an uphill, a deep step down) the hull is
+-- lowered just enough - up to maxExtraDrop studs - for both legs to reach, so
+-- feet stay planted instead of floating. Returns the solutions and the extra
+-- drop used (callers may smooth the visible body height but must use at least
+-- this drop for the legs to reach).
+function LegIK.SolveLegs(
+	rigs: { [Side]: LegRig },
+	targets: { [Side]: Vector3 },
+	hipOffset: Vector3?,
+	maxExtraDrop: number?
+): ({ [Side]: Solution }, number)
+	local base = hipOffset or Vector3.zero
+	local limit = maxExtraDrop or 2.5
+	local drop = 0
+	local solutions: { [Side]: Solution } = {}
+	for _ = 1, 5 do
+		local worst = 0
+		for side, rig in rigs do
+			local target = targets[side]
+			local sol = LegIK.Solve(rig, target, base - Vector3.new(0, drop, 0))
+			solutions[side] = sol
+			worst = math.max(worst, (sol.Ankle - target).Magnitude)
+		end
+		if worst < 0.02 or drop >= limit then
+			break
+		end
+		drop = math.min(limit, drop + worst * 0.9)
+	end
+	return solutions, drop
+end
+
 -- Converts a solution into Motor6D Transform values (rotations only; the
 -- joints are hinges at their pivots). Foot orientation is given in hull space.
 export type Transforms = { Hip: CFrame, Knee: CFrame, Hock: CFrame, Ankle: CFrame }
