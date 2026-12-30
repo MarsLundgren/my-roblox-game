@@ -133,7 +133,7 @@ Statistics, experience, customization and settings are saved with DataStores.
 * In a published place they work automatically.
 * In Studio, turn on **Game Settings → Security → Enable Studio Access to API
   Services**, otherwise profiles stay in memory only. The Statistics and Settings
-  menus show `PERSISTENCE: OFFLINE` in that case.
+  tab of the pilot terminal (M) shows `DATA OFFLINE` in that case.
 
 ## 5. Administrators
 
