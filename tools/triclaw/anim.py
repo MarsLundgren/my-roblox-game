@@ -42,7 +42,7 @@ class Leg:
 
 
 def clip(rig, legs, name, frames, fn):
-    """fn(phase) -> body offset, body tilt (x, y, z radians), foot offsets, petal degrees [3x3], core lift"""
+    """fn(phase) -> body offset, body tilt (x, y, z radians), foot offsets, petal degrees [3x3], maw lift"""
     act = bpy.data.actions.new(name); act.use_fake_user = True
     rig.animation_data_create(); rig.animation_data.action = act
     pb = rig.pose.bones
@@ -61,7 +61,7 @@ def clip(rig, legs, name, frames, fn):
             if not lap:
                 continue
             basis = R.inverted() @ W @ R
-            keys = {'Body': (basis.to_quaternion(), basis.to_translation()), 'Core': (Quaternion(), Vector((0, lift, 0)))}
+            keys = {'Body': (basis.to_quaternion(), basis.to_translation()), 'Maw': (Quaternion(), Vector((0, lift, 0)))}
             for l, qq in zip(legs, q):
                 keys.update({n: (k, None) for n, k in zip(l.names, l.quats(qq))})
             for (n, _), row in zip(g.PETALS, petals):
@@ -116,8 +116,8 @@ def add_clips(rig):
         pet = []
         for i in range(3):
             j = np.sin(p * tau * 14 + 2.1 * i) * S(.34, .40, p) * (1 - S(.60, .74, p))
-            pet.append([62 * opened + over + 2.2 * j - 2.5 * crouch, 26 * opened + over * 1.2 + 3 * j, 18 * opened + over * 1.6 + 4 * j])
-        return (.04 * shake, 0, -.95 * crouch + .42 * opened), (-.10 * crouch + .10 * opened, .012 * shake, 0), zero, pet, .30 * opened - .12 * crouch
+            pet.append([60 * opened + over + 2.2 * j - 2.5 * crouch, 18 * opened + over * 1.2 + 3 * j, 10 * opened + over * 1.6 + 4 * j])
+        return (.04 * shake, 0, -.95 * crouch + .42 * opened), (-.10 * crouch + .10 * opened, .012 * shake, 0), zero, pet, (.55 + .10 * shake) * opened - .12 * crouch
 
     clip(rig, legs, 'Idle', 90, idle)
     clip(rig, legs, 'Walk', 42, walk)

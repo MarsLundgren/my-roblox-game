@@ -2,7 +2,7 @@
 skin weights come straight from the same coordinates.
 
 Units are studs. Z is up and the creature faces +Y in Blender (-Z in Roblox).
-One third is built (leg + pelvis wedge + petal + core slice) and repeated at 120 degrees;
+One third is built (leg + pelvis wedge + petal + maw slice) and repeated at 120 degrees;
 the thirds share UV space, which triples the texture density.
 """
 import numpy as np
@@ -136,12 +136,12 @@ def project(p, steps=12):
 
 
 # --- petals -----------------------------------------------------------------------------
-_pk = np.array([[.86, 4.84], [1.24, 5.36], [1.66, 6.20], [1.72, 7.0], [1.40, 7.92], [.94, 8.66], [.70, 9.22]])
+_pk = np.array([[.86, 4.84], [1.24, 5.36], [1.66, 6.20], [1.74, 6.95], [1.46, 7.85], [1.10, 8.55], [1.08, 9.12], [1.42, 9.58]])
 _pt = np.r_[0, np.cumsum(np.linalg.norm(np.diff(_pk, axis=0), axis=1))]
 _ps = CubicSpline(_pt, _pk)
 PETAL = Curve2(_ps(np.linspace(0, _pt[-1], 400)))
 CLAW_S = .43                       # where the petal claw is rooted
-_width = PchipInterpolator([0, .30, .50, .70, .86, .93, .975, 1.0], [59.8, 59.4, 56.5, 51, 48, 42, 30, 0])
+_width = PchipInterpolator([0, .30, .50, .68, .82, .91, .965, 1.0], [59.8, 59.4, 56, 49, 40, 27, 14, 0])
 
 
 def petal_mid(u, s):
@@ -194,6 +194,14 @@ def horn(ctrl, r0, sides, rings, flat=1.0, blade=0.0, power=.72):
     a = a - blade * r * .35 * np.clip(-np.cos(F), 0, 1) ** 4               # sharpened inner edge
     pos = np.stack([b, c[..., 0] + n[..., 0] * a, c[..., 1] + n[..., 1] * a], -1)
     return pos, T, F / (2 * np.pi), cv.length
+
+
+def spike(base, direction, bend, length, r0, sides=6, rings=4, curl=.45, **kw):
+    """Small horn anywhere in 3D: leaves base along direction and curls towards bend."""
+    D = np.asarray(direction, float) / np.linalg.norm(direction)
+    U = bend - D * np.dot(bend, D); U /= np.linalg.norm(U)
+    pos, a, b, ln = horn([[-.10 * length, 0], [.60 * length, 0], [.92 * length, curl * length]], r0, sides, rings, **kw)
+    return np.asarray(base) + pos[..., :1] * np.cross(D, U) + pos[..., 1:2] * D + pos[..., 2:] * U, a, b
 
 
 # --- mesh assembly ----------------------------------------------------------------------
@@ -302,31 +310,46 @@ def third(leg, leg_ang, petal, petal_ang):
     w["Body"] = w.get("Body", 0) + (1 - t)
     parts.append(Part("pelvis", "pelvis", L(full), KK, UU, grid_uv(UU, KK, 8.2, 1.35), w, flip=True))
 
-    # throat: from the rim, over a lip and down into a bowl
-    prof = np.array([[RIM_R, RIM_Z], [1.07, 5.40], [.97, 5.43], [.88, 5.34], [.82, 5.12], [.66, 5.0], [.44, 4.96], [.2, 4.95], [0, 4.95]])
+    # maw: over a lip, then a funnel down into the body. The Maw bone can thrust it out.
+    prof = np.array([[RIM_R, RIM_Z], [1.07, 5.40], [.97, 5.43], [.88, 5.32], [.82, 5.10], [.73, 4.86], [.61, 4.64], [.45, 4.45], [.24, 4.32], [0, 4.27]])
     dl = np.r_[0, np.cumsum(np.linalg.norm(np.diff(prof, axis=0), axis=1))]
     aa = np.linspace(-60, 60, m + 1)
     TT, AA = np.meshgrid(np.arange(len(prof)), aa, indexing='ij')
     pr = prof[TT]
     pos = np.stack([pr[..., 0] * np.sin(rad(AA)), pr[..., 0] * np.cos(rad(AA)), pr[..., 1]], -1)
+    mw = smooth(5.40, 4.95, pr[..., 1]) * (TT > 2)
     parts.append(Part("throat", "throat", L(pos), dl[TT] / dl[-1], (AA + 60) / 120,
-                      grid_uv((AA + 60) / 120, dl[TT] / dl[-1], 2.4, dl[-1]), rigid({"Body": 1}, AA.shape)))
+                      grid_uv((AA + 60) / 120, dl[TT] / dl[-1], 2.4, dl[-1]), {"Body": 1 - mw, "Maw": mw}))
 
-    # glowing core bud, a third of a surface of revolution with three swollen lobes
-    cp = np.array([[.30, 4.90], [.50, 5.08], [.60, 5.38], [.57, 5.70], [.43, 6.02], [.27, 6.25], [.15, 6.36], [0, 6.30]])
-    cl = np.r_[0, np.cumsum(np.linalg.norm(np.diff(cp, axis=0), axis=1))]
-    ca = np.linspace(-60, 60, 9)
-    TT, AA = np.meshgrid(np.arange(len(cp)), ca, indexing='ij')
-    pr = cp[TT]
-    r = pr[..., 0] * (1 + .10 * np.cos(rad(AA) * 3))
-    pos = np.stack([r * np.sin(rad(AA)), r * np.cos(rad(AA)), pr[..., 1]], -1)
-    parts.append(Part("core", "core", L(pos), cl[TT] / cl[-1], (AA + 60) / 120,
-                      grid_uv((AA + 60) / 120, cl[TT] / cl[-1], 1.25, cl[-1]), rigid({"Core": 1}, AA.shape), flip=True))
+    small = lambda name, chart, p, a, b, w: parts.append(
+        Part(name, chart, p, a, b, grid_uv(b, a, *((.55, .85) if chart == "tooth" else (.75, .9))), rigid(w, a.shape), flip=True))
+    pw = lambda s_: {k_: float(v[0]) for k_, v in petal_weights(np.array([s_]), petal).items()}
 
-    # ring of teeth guarding the core
-    for i, (ta, sc) in enumerate(((-40, .85), (0, 1.1), (40, .85))):
-        pos, a, b, ln = horn([[.72, 4.92], [.80, 4.98 + .45 * sc], [.55, 5.0 + .85 * sc]], .105 * sc, 6, 5)
-        parts.append(Part(f"tooth{i}", "tooth", L(rz(pos, ta)), a, b, grid_uv(b, a, .55, .85), rigid({"Bulb": 1}, a.shape), flip=True))
+    # flytrap fangs along both petal edges, staggered so neighbours interlock when shut
+    for sign, stations in ((1, (.47, .59, .71, .83)), (-1, (.53, .65, .77, .885))):
+        for q_ in stations:
+            u0 = np.array(sign * .96)
+            e0, e1 = petal_mid(u0, np.array(q_)), petal_mid(u0 * .86, np.array(q_))
+            up_ = petal_mid(u0, np.array(q_ + .03)) - e0
+            out_ = petal_normal(u0 * .9, np.array(q_))
+            d_ = (e0 - e1) / np.linalg.norm(e0 - e1) + .35 * up_ / np.linalg.norm(up_) + .30 * out_
+            sc = 1.0 + .35 * np.sin(np.pi * (q_ - .40) / .55)
+            p, a, b = spike(e0, d_, up_ / np.linalg.norm(up_) - .25 * out_, .50 * sc, .085 * sc)
+            small("fang", "tooth", Pp(p), a, b, pw(q_))
+
+    # crown of spines flanking the big petal claw
+    for u_, q_, ln_ in ((.40, .60, .62), (-.40, .60, .62), (.34, .76, .46), (-.34, .76, .46)):
+        n_ = petal_normal(np.array(u_), np.array(q_))
+        p, a, b = spike(petal_point(np.array(u_), np.array(q_), 1.) - .09 * n_, n_ + [0, 0, .55], np.array([0, 0, 1.]), ln_, .115 * ln_ / .5, rings=5)
+        small("crown", "thorn", Pp(p), a, b, pw(q_))
+
+    # three rings of teeth spiralling down the funnel, all leaning inwards
+    for ring, (tr, tz, ln_, start) in enumerate(((.86, 5.26, .56, -45), (.76, 4.92, .46, -35), (.63, 4.66, .34, -25))):
+        for ta in np.arange(start, start + 119, 30):
+            c_ = rz(np.array([0, 1., 0]), ta)
+            p, a, b = spike(c_ * tr + [0, 0, tz], -.55 * c_ + [0, 0, .85], -c_, ln_, .085 - .012 * ring, curl=.55)
+            k_ = float(smooth(5.40, 4.95, tz))
+            small("tooth", "tooth", L(p), a, b, {"Body": 1 - k_, "Maw": k_})
 
     # petal, outer and inner skins sharing their border
     nu, ns = 16, 22
@@ -370,7 +393,7 @@ SHEET = 9.8
 CHARTS = {                          # chart: (x, y, width, height of the chart content, rotate, scale)
     "petal_out": (.06, .06), "petal_in": (3.30, .06), "foot_claw": (6.55, .08), "petal_claw": (8.32, .08),
     "spur": (6.55, 3.46), "thorn": (7.78, 3.50), "tooth": (8.70, 3.50),
-    "leg": (.08, 5.02), "pelvis": (.08, 7.78), "core": (8.40, 5.02), "throat": (7.20, 7.60),
+    "leg": (.08, 5.02), "pelvis": (.08, 7.78), "throat": (7.20, 7.40),
 }
 
 
@@ -382,7 +405,7 @@ def atlas_uv(part):
     if part.chart == "leg":
         uv = uv * [1.0, 1.0]
     if part.chart == "throat":
-        uv = uv * [1.02, 1.3]
+        uv = uv * [1.02, 1.05]
     return (uv + [x, y]) / SHEET
 
 
@@ -390,7 +413,7 @@ def assemble():
     """Returns merged arrays: vertices, faces, per-loop uv, per-vertex weights, per-loop params."""
     V, Fc, UV, W, PA, PN, TH = [], [], [], [], [], [], []
     base = 0
-    names = []
+    names, charts = [], set()
     for t, ((leg, la), (pt, pa)) in enumerate(zip(LEGS, PETALS)):
         for p in third(leg, la, pt, pa):
             r, c = p.pos.shape[:2]
@@ -402,7 +425,8 @@ def assemble():
             PA.append(np.stack([p.a, p.b], -1).reshape(-1, 2))
             if p.name not in names:
                 names.append(p.name)
-            PN.append(np.full(len(q), names.index(p.name))); TH.append(np.full(len(q), t))
+            PN.append(np.full(len(q), names.index(p.name)))
+            TH.append(np.full(len(q), 1 if p.chart in charts else 0)); charts.add(p.chart)   # 0 = the copy that gets baked
             W.append({k: v.reshape(-1) for k, v in p.w.items()})
             base += r * c
     n = base
@@ -420,7 +444,7 @@ def assemble():
 def skeleton():
     """name -> (parent, head, tail)"""
     b = {"Root": (None, (0, 0, 0), (0, 0, 1.0)), "Body": ("Root", (0, 0, 4.45), (0, 0, 4.95)),
-         "Bulb": ("Body", (0, 0, 4.95), (0, 0, 5.5)), "Core": ("Bulb", (0, 0, 5.5), (0, 0, 6.3))}
+         "Bulb": ("Body", (0, 0, 4.95), (0, 0, 5.5)), "Maw": ("Bulb", (0, 0, 4.35), (0, 0, 5.05))}
     for name, ang in LEGS:
         P = lambda p: tuple(rz(np.array([0, p[0], p[1]]), ang))
         e = f"Leg_{name}_"

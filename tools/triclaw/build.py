@@ -85,7 +85,7 @@ def open_pose(k):
     """k = 0 bud, 1 full flower"""
     r = {}
     for n, _ in g.PETALS:
-        r[f'Petal_{n}_1'] = 62 * k; r[f'Petal_{n}_2'] = 24 * k; r[f'Petal_{n}_3'] = 16 * k
+        r[f'Petal_{n}_1'] = 60 * k; r[f'Petal_{n}_2'] = 18 * k; r[f'Petal_{n}_3'] = 10 * k
     return r
 
 
@@ -106,7 +106,7 @@ def read(im):
 
 
 def bake(ob, kind, size, samples, height=None):
-    """Bake one third; the other thirds are parked outside the UV square while baking."""
+    """Bake one copy of each chart; the others are parked outside the UV square meanwhile."""
     me = ob.data
     third = np.zeros(len(me.polygons), 'i'); me.attributes['third'].data.foreach_get('value', third)
     ls = np.repeat(third, 3)

@@ -43,7 +43,7 @@ def cells(p, jitter=.85):
 
 
 def rasterize(d, size):
-    """Interpolate part id, params and bind position of the first third over the UV sheet."""
+    """Interpolate part id, params and bind position over the UV sheet, one copy per chart."""
     pid = np.full((size, size), -1); ab = np.zeros((size, size, 2)); pos = np.zeros((size, size, 3))
     sel = d['third'] == 0
     F, P = d['F'][sel], d['part'][sel]
@@ -104,9 +104,9 @@ def paint(d, size):
             continue
         a, b = ab[m].T
         p = pos[m]
-        if name == 'leg' or name in ('pelvis', 'throat', 'core'):
+        if name == 'leg' or name in ('pelvis', 'throat'):
             p = g.rz(p, -60)
-        h, c, r, me, e = PAINT.get(name.rstrip('012'), claw)(a, b, p, name)
+        h, c, r, me, e = PAINT.get(name, claw)(a, b, p, name)
         H[m], C[m], Ro[m], Me[m], Em[m] = h, np.clip(c, 0, 1), r, me, e
     valid = pid >= 0
     iy, ix = distance_transform_edt(~valid, return_distances=False, return_indices=True)
@@ -180,7 +180,19 @@ def petal_out(s, u, p, _):
     col = mix(col, DEEP, np.clip(.58 * c1 + .20 * c2 + .55 * seam + .30 * root, 0, .92))
     col = mix(col, (.45, .13, .17), .45 * vein)
     col = mix(col, (.80, .33, .22), .80 * lip)
-    e = .30 * lip * smooth(.25, .6, s) + .10 * vein * smooth(.5, .95, au) * smooth(.3, .7, s)
+    # glowing gill slits either side of the claw
+    gx, gy = np.abs(x) * g.PETAL.at(s * g.PETAL.length)[:, 0], s * g.PETAL.length
+    slit, puff = 0 * s, 0 * s
+    for i in range(3):
+        dx, dy = gx - (.66 + .07 * i), gy - (1.62 + .40 * i)
+        al, ac = .82 * dx + .57 * dy, -.57 * dx + .82 * dy - .35 * (.82 * dx + .57 * dy) ** 2
+        rr = np.hypot(al / (.36 - .04 * i), ac / .062)
+        slit = np.maximum(slit, 1 - smooth(.55, 1.0, rr))
+        puff = np.maximum(puff, 1 - smooth(.9, 2.3, np.hypot(al / (.36 - .04 * i), ac / .075)))
+    h = h * (1 - .8 * slit) + .045 * puff - .085 * slit
+    col = mix(col, FLUSH, .55 * puff * (1 - slit))
+    col = mix(col, ramp(slit, (0, (.75, .16, .05)), (1, (1, .62, .16))), smooth(.05, .5, slit))
+    e = .30 * lip * smooth(.25, .6, s) + slit + .10 * vein * smooth(.5, .95, au) * smooth(.3, .7, s)
     return h, col, .46 + .20 * c1 - .14 * lip, 0 * s, e
 
 
@@ -207,24 +219,20 @@ def petal_in(s, u, p, _):
 
 
 def throat(k, b, p, _):
+    """k runs from the outer rim (0) to the bottom of the gullet (1)"""
     p = np.c_[np.abs(p[:, 0]), p[:, 1:]]
-    r = np.hypot(p[:, 0], p[:, 1])
-    fold = np.cos(np.arctan2(p[:, 0], p[:, 1]) * 21)
-    f1, e1, _ = cells(p * 8)
-    h = .018 * fold * smooth(.25, .6, r) + .012 * smooth(0, .3, e1)
-    t = smooth(.45, 1.08, r)
-    col = ramp(t, (0, (1, .55, .12)), (.45, (.72, .18, .08)), (1, (.46, .15, .14))) * (.60 + .40 * smooth(0, .3, e1))[:, None]
-    return h, col, .32 + 0 * k, 0 * k, (1 - t) * (.5 + .4 * smooth(0, .3, e1))
-
-
-def core(k, b, p, _):
-    p = np.c_[np.abs(p[:, 0]), p[:, 1:]]
+    ang = np.arctan2(p[:, 0], p[:, 1])
     warp = fbm(p * 3, 3)
-    _, e1, i1 = cells(p * 4.6 + .4 * warp[:, None])
-    c = 1 - smooth(0, .22, e1)
-    h = .040 * smooth(0, .5, e1)
-    col = mix(ramp(i1 * .5 + k * .5, (0, (1, .50, .08)), (.6, (1, .74, .20)), (1, (1, .90, .50))), (.62, .12, .03), .85 * c)
-    return h, col, .28 + .2 * c, 0 * k, np.clip(1 - .72 * c, 0, 1)
+    fold = np.cos(ang * 21 + 1.2 * warp)
+    ribs = np.sin(k * 52 + 2.2 * warp)                      # swallowing rings
+    f1, e1, _ = cells(p * 9)
+    inside = smooth(.22, .40, k)
+    h = .016 * fold * (1 - inside) + .022 * ribs * inside + .010 * smooth(0, .3, e1)
+    t = np.clip(k + .06 * warp, 0, 1)
+    col = ramp(t, (0, (.46, .15, .14)), (.25, (.40, .09, .10)), (.55, (.62, .13, .07)), (.80, (1, .42, .08)), (1, (1, .74, .24)))
+    col = col * (.62 + .22 * (ribs * inside + 1) + .16 * smooth(0, .3, e1))[:, None]
+    e = np.clip(smooth(.36, .92, t) * (.62 + .38 * ribs) + .10 * inside, 0, 1)
+    return h, col, .24 + .10 * (1 - smooth(0, .3, e1)), 0 * k, e
 
 
 def claw(t, f, p, name):
@@ -242,12 +250,12 @@ def claw(t, f, p, name):
         col = mix(col, (.86, .58, .20), .80 * smooth(.70, .98, t + .06 * warp))
     else:
         col = mix(col, (.55, .55, .50), .55 * smooth(.86, 1, t))
-    if name.startswith('tooth'):
-        col = mix((.30, .10, .07), (.95, .80, .52), smooth(.05, .7, t))
+    if name in ('tooth', 'fang'):                           # bone, stained red at the gum
+        col = mix((.34, .10, .08), (.93, .84, .66), smooth(.08, .55, t + .08 * warp)) * (.82 + .18 * st)[:, None]
     return h, col, .24 + .16 * (1 - np.clip(st, 0, 1)) + .25 * smooth(.15, 0, t), .18 * smooth(.1, .3, t), 0 * t
 
 
-PAINT = {'leg': leg, 'pelvis': pelvis, 'petal_out': petal_out, 'petal_in': petal_in, 'throat': throat, 'core': core}
+PAINT = {'leg': leg, 'pelvis': pelvis, 'petal_out': petal_out, 'petal_in': petal_in, 'throat': throat}
 
 
 def composite(maps, ao):
