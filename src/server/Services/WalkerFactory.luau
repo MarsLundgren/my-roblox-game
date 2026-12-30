@@ -51,7 +51,7 @@ function WalkerFactory.Create(owner: Player, cframe: CFrame): WalkerRecord
 	model:PivotTo(cframe)
 
 	local admin = services.Admin
-	local designation, classification = "AT-RT", "LIGHT RECONNAISSANCE"
+	local designation, classification = Config.Identity.DefaultDesignation, Config.Identity.DefaultClassification
 	if admin then
 		designation, classification = admin.DefaultDesignation()
 	end

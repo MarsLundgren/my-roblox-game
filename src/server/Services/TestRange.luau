@@ -20,7 +20,7 @@ local TestRange = {}
 local services: { [string]: any } = {}
 local pads: { BasePart } = {}
 local bays: { BasePart } = {}
-local PROP_TAG = "WalkerProp"
+local PROP_TAG = Config.Effects.ReactivePropTag
 TestRange.PropTag = PROP_TAG
 
 local function part(name: string, size: Vector3, cframe: CFrame, parent: Instance, material: Enum.Material, color: Color3): Part

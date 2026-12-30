@@ -15,7 +15,7 @@ local Manifest = require(Shared.Rig.RigManifest)
 local Environment = {}
 
 local services: { [string]: any } = {}
-local PROP_TAG = "WalkerProp"
+local PROP_TAG = Config.Effects.ReactivePropTag
 local INTERVAL = 0.1
 local LEG_RADIUS = 3.2
 local PUSH_SPEED = 14

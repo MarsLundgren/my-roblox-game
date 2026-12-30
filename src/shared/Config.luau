@@ -12,7 +12,7 @@ Config.Version = "2.0.0"
 -- Identity
 ------------------------------------------------------------------------------
 Config.Identity = {
-	DefaultDesignation = "AT-RT",
+	DefaultDesignation = "RW-7",
 	DefaultClassification = "LIGHT RECONNAISSANCE",
 	ModelClass = "BIPEDAL RECON WALKER",
 	SerialPrefix = "WR",
