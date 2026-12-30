@@ -32,6 +32,9 @@ local ORDER: { { Name: string, Module: ModuleScript } } = {
 	{ Name = "TargetingController", Module = Controllers:WaitForChild("TargetingController") :: ModuleScript },
 	{ Name = "WeaponController", Module = Controllers:WaitForChild("WeaponController") :: ModuleScript },
 	{ Name = "UiController", Module = Ui:WaitForChild("UiController") :: ModuleScript },
+	{ Name = "MenuController", Module = Ui:WaitForChild("Menu") :: ModuleScript },
+	{ Name = "Overlay", Module = Ui:WaitForChild("Overlay") :: ModuleScript },
+	{ Name = "CockpitDisplays", Module = Ui:WaitForChild("CockpitDisplays") :: ModuleScript },
 }
 
 local registry: { [string]: any } = {}
