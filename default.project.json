@@ -1,6 +1,27 @@
 {
-  "name": "MyRobloxGame",
+  "name": "WalkerSimulator",
   "tree": {
-    "$className": "DataModel"
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "Walker": {
+        "$path": "src/shared"
+      },
+      "WalkerAssets": {
+        "$className": "Folder",
+        "$ignoreUnknownInstances": true
+      }
+    },
+    "ServerScriptService": {
+      "WalkerServer": {
+        "$path": "src/server"
+      }
+    },
+    "StarterPlayer": {
+      "StarterPlayerScripts": {
+        "WalkerClient": {
+          "$path": "src/client"
+        }
+      }
+    }
   }
 }
