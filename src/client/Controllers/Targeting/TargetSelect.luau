@@ -107,7 +107,7 @@ function TargetSelect.Next(entries: { Entry }, currentKey: string?, range: numbe
 	if #list == 0 then
 		return nil
 	end
-	table.sort(list, function(a, b)
+	table.sort(list, function(a: Entry, b: Entry): boolean
 		local sa, sb = TargetSelect.Score(a, range), TargetSelect.Score(b, range)
 		if sa == sb then
 			return a.Key < b.Key

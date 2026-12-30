@@ -59,12 +59,12 @@ end
 -- World point -> hull space for a hull transform (the formula from the
 -- architecture contract: (origin * pivot * T * pivot^-1)^-1 * world).
 function Frames.WorldToHull(origin: CFrame, hullPivot: Vector3, transform: CFrame, world: Vector3): Vector3
-	return Frames.HullFrameFromTransform(origin, hullPivot, transform):PointToObjectSpace(world)
+	return (Frames.HullFrameFromTransform(origin, hullPivot, transform):PointToObjectSpace(world))
 end
 
 -- Hull space -> world point.
 function Frames.HullToWorld(origin: CFrame, hullPivot: Vector3, transform: CFrame, localPoint: Vector3): Vector3
-	return Frames.HullFrameFromTransform(origin, hullPivot, transform):PointToWorldSpace(localPoint)
+	return (Frames.HullFrameFromTransform(origin, hullPivot, transform):PointToWorldSpace(localPoint))
 end
 
 -- Minimal rotation (CFrame without translation) that turns direction `a` onto

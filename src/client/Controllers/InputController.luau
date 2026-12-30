@@ -105,7 +105,7 @@ local function keyFor(name: string): Enum.KeyCode | Enum.UserInputType
 end
 
 local function releaseAll()
-	for key in held do
+	for key in held :: any do
 		(held :: any)[key] = false
 	end
 	stick = Vector2.zero

@@ -393,7 +393,7 @@ function Rules.NewFlagNotices(previous: { [string]: boolean }, flags: { string }
 			table.insert(out, {
 				Code = code,
 				Text = ComponentModel.FlagText(code),
-				Level = if CRITICAL_FLAGS[code] then "Critical" else "Warning",
+				Level = (if CRITICAL_FLAGS[code] then "Critical" else "Warning") :: "Warning" | "Critical",
 			})
 		end
 	end

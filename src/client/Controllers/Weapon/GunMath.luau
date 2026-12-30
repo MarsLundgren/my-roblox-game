@@ -88,8 +88,8 @@ end
 -- World position of a point fixed to the gun (e.g. the muzzle) for a gun
 -- yaw/pitch, from its rest position in hull space.
 function GunMath.GunPointWorld(hullFrame: CFrame, pivotLocal: Vector3, pointLocal: Vector3, yaw: number, pitch: number): Vector3
-	local rotated = GunMath.Transform(yaw, pitch):VectorToWorldSpace(pointLocal - pivotLocal)
-	return hullFrame:PointToWorldSpace(pivotLocal + rotated)
+	local rotated: Vector3 = GunMath.Transform(yaw, pitch):VectorToWorldSpace(pointLocal - pivotLocal)
+	return (hullFrame:PointToWorldSpace(pivotLocal + rotated))
 end
 
 return GunMath

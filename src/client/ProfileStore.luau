@@ -53,7 +53,7 @@ local function coerce(data: { [string]: any }): Profile
 		Lessons = tbl(data.Lessons),
 		Recent = tbl(data.Recent),
 		History = tbl(data.History),
-		Customization = if type(data.Customization) == "table" then data.Customization else nil,
+		Customization = if type(data.Customization) == "table" then data.Customization :: { [string]: any } else nil,
 		Settings = tbl(data.Settings),
 		Persistence = if type(data.Persistence) == "string" then data.Persistence else "Loading",
 		IsAdmin = data.IsAdmin == true,
