@@ -7,7 +7,8 @@ Three-legged alien with a flower head. One skinned mesh, 17,976 triangles, 25 bo
 | --- | --- |
 | `Triclaw.fbx` | the rigged model, with colour, normal, roughness and metalness textures embedded |
 | `Triclaw_*.png` | the 2048 px texture set |
-| `Triclaw.blend` | Blender source, with the demo actions `Idle`, `Walk` and `Bloom` |
+| `Triclaw.blend` | Blender source, with one action per animation, 60 fps |
+| `TriclawKit.rbxm` | the eight animations as KeyframeSequences, an installer and a small track loader |
 
 ## Importing
 
@@ -15,6 +16,41 @@ Three-legged alien with a flower head. One skinned mesh, 17,976 triangles, 25 bo
 2. Check the size in the importer: about 9.3 x 9.6 x 8 studs. If it is 100 times off, change the scale unit.
 3. For the glow, set `EmissiveMaskContent` on the mesh's `SurfaceAppearance` to `Triclaw_EmissiveMask.png`,
    then raise `EmissiveStrength` (start around 3).
+
+4. Drag `TriclawKit.rbxm` into `ServerStorage`.
+5. Click the imported model, then run this in the command bar:
+
+   ```lua
+   require(game.ServerStorage.TriclawKit.Install)()
+   ```
+
+   It fits the animations to the bones Studio created and adds an `AnimationController`,
+   `Animator`, the `Animations` folder and two scripts to the model.
+6. Press **Run** (F8). The `Preview` script plays every animation in turn. Delete it afterwards.
+7. A live game only plays published animations. Right-click each KeyframeSequence in the model's
+   `Animations` folder, choose **Save to Roblox**, and paste the ids into `TriclawAnimator`.
+
+## Animations
+
+| Clip | Seconds | Loops | Markers |
+| --- | --- | --- | --- |
+| Idle | 5.0 | yes | |
+| Walk | 1.0 | yes | `FootFrontRight` `FootBack` `FootFrontLeft` |
+| Sprint | 0.5 | yes | `FootFrontRight` `FootBack` `FootFrontLeft` |
+| Latch | 1.9 | no | `Launch` 0.40, `Impact` 0.84 |
+| Attack1 | 3.7 | no | `WeakPointOpen` 0.45, `Roar` 0.50, `Launch` 2.10, `Hit` 2.70, `WeakPointClosed` 2.75 |
+| Attack2 | 1.4 | no | `Swing` 0.47, `Hit` 0.60 |
+| Attack3 | 1.75 | no | `Swing` 0.59, `Hit` 0.74 |
+| Death | 3.6 | no | `Fall` 1.18, `BodyHitGround` 1.43, `Dead` 3.50 |
+
+* All clips play in place. Game code moves the model.
+* Feet grip the ground at 6.9 studs/s for Walk and 26.3 studs/s for Sprint. For other speeds use
+  `TriclawAnimator.setGroundSpeed`.
+* Attack1: move the model to the player between `Launch` and `Hit`. The orange mouth is exposed
+  between `WeakPointOpen` and `WeakPointClosed`.
+* Latch: between `Launch` and `Impact`, move the model to the wall and turn it so its feet face the
+  wall. The clip ends clinging in a pose close to Idle.
+* Death freezes on its last pose when `Dead` fires, if loaded through `TriclawAnimator`.
 
 ## Bones
 
@@ -32,5 +68,8 @@ about 60, 18 and 10 degrees on bones 1, 2 and 3 is the full flower.
 
 ```bash
 pip install bpy numpy scipy pillow
-python tools/triclaw/build.py
+python tools/triclaw/build.py       # model and textures
+python tools/triclaw/animate.py     # animations, about 20 seconds
+rojo build tools/triclaw/kit/default.project.json -o assets/triclaw/TriclawKit.rbxm
+lune run tools/triclaw/test_kit.luau
 ```

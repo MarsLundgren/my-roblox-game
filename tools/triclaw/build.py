@@ -1,7 +1,8 @@
 """Builds the Triclaw: mesh, 25-bone rig, texture set, FBX for Roblox and a .blend source.
 
     pip install bpy numpy scipy pillow
-    python tools/triclaw/build.py [out_dir] [texture_size] [preview.glb]
+    python tools/triclaw/build.py [out_dir] [texture_size]
+    python tools/triclaw/animate.py          # then add the animations
 """
 import os, sys
 import numpy as np
@@ -14,7 +15,6 @@ import textures as tx
 
 OUT = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else 'assets/triclaw')
 SIZE = int(sys.argv[2]) if len(sys.argv) > 2 else 2048
-PREVIEW = os.path.abspath(sys.argv[3]) if len(sys.argv) > 3 else None    # optional .glb for the web viewer
 NAME = 'Triclaw'
 
 
@@ -205,13 +205,6 @@ def main():
     for m in list(bpy.data.materials):
         if m.name.startswith('bake'):
             bpy.data.materials.remove(m)
-    import anim
-    anim.add_clips(rig)
-    if PREVIEW:
-        bpy.ops.export_scene.gltf(filepath=PREVIEW, export_format='GLB', use_selection=True, export_image_format='NONE',
-                                  export_animation_mode='ACTIONS', export_tangents=False, export_optimize_animation_size=True)
-    for b in rig.pose.bones:
-        b.matrix_basis = Matrix()
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, NAME + '.blend'), compress=True, relative_remap=True)
     print('tris', len(ob.data.polygons), 'verts', len(ob.data.vertices), 'bones', len(rig.data.bones), 'size', tuple(round(x, 2) for x in ob.dimensions))
 

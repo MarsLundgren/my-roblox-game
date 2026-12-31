@@ -1,0 +1,12 @@
+{
+  "name": "TriclawKit",
+  "tree": {
+    "$className": "Folder",
+    "Animations": { "$path": "Animations.rbxmx" },
+    "Skeleton": { "$path": "Skeleton.luau" },
+    "Fit": { "$path": "Fit.luau" },
+    "Install": { "$path": "Install.luau" },
+    "TriclawAnimator": { "$path": "TriclawAnimator.luau" },
+    "Preview": { "$path": "Preview.server.luau" }
+  }
+}
