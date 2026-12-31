@@ -1,0 +1,26 @@
+{
+  "name": "Triclaw Showcase",
+  "tree": {
+    "$className": "DataModel",
+    "Workspace": {
+      "Ground": { "$className": "Part", "$properties": { "Anchored": true, "Size": [400, 2, 400], "Position": [0, -1, 0], "Color": [0.42, 0.36, 0.35], "Material": "Slate", "TopSurface": "Smooth" } },
+      "LatchWall": { "$className": "Part", "$properties": { "Anchored": true, "Size": [2, 30, 34], "Position": [37, 15, 0], "Color": [0.5, 0.42, 0.41], "Material": "Slate", "TopSurface": "Smooth" } },
+      "SpawnLocation": { "$className": "SpawnLocation", "$properties": { "Anchored": true, "Size": [8, 0.4, 8], "CFrame": { "CFrame": { "position": [0, 0.2, -36], "orientation": [[-1, 0, 0], [0, 1, 0], [0, 0, -1]] } }, "Color": [0.3, 0.24, 0.24], "Material": "Slate", "Neutral": true, "Duration": 0 } },
+      "Sign": {
+        "$className": "Part",
+        "$properties": { "Anchored": true, "Size": [16, 6, 0.4], "Position": [-24, 5, 4], "Color": [0.17, 0.1, 0.125], "Material": "SmoothPlastic" },
+        "SurfaceGui": {
+          "$className": "SurfaceGui",
+          "$properties": { "Face": "Front", "SizingMode": "PixelsPerStud", "PixelsPerStud": 50 },
+          "Text": { "$className": "TextLabel", "$properties": { "Size": { "UDim2": [[1, 0], [1, 0]] }, "BackgroundTransparency": 1, "TextColor3": [0.96, 0.92, 0.9], "TextScaled": true, "Text": "Triclaw\nPress Play (F5) to see it move" } }
+        }
+      }
+    },
+    "Lighting": {
+      "$properties": { "ClockTime": 16.2, "Brightness": 2.4, "Ambient": [0.36, 0.32, 0.34], "OutdoorAmbient": [0.45, 0.42, 0.44], "GlobalShadows": true, "EnvironmentDiffuseScale": 1, "EnvironmentSpecularScale": 1 },
+      "Atmosphere": { "$className": "Atmosphere", "$properties": { "Density": 0.3, "Color": [0.8, 0.72, 0.7], "Haze": 1.5 } }
+    },
+    "ReplicatedStorage": { "Triclaw": { "$className": "Folder", "Alien": { "$path": "Alien.luau" }, "Data": { "$path": "Data" } } },
+    "StarterPlayer": { "StarterPlayerScripts": { "Showcase": { "$path": "Showcase.client.luau" } } }
+  }
+}

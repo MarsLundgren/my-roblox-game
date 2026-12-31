@@ -9,6 +9,10 @@ Three-legged alien with a flower head. One skinned mesh, 17,976 triangles, 25 bo
 | `Triclaw_*.png` | the 2048 px texture set |
 | `Triclaw.blend` | Blender source, with one action per animation, 60 fps |
 | `TriclawKit.rbxm` | the eight animations as KeyframeSequences, an installer and a small track loader |
+| `Triclaw_Showcase.rbxl` | opens on its own: press Play in Studio and pick an animation |
+
+The showcase is for showing people. Its script rebuilds the mesh from stored numbers each time it
+runs, so nothing has to be uploaded. Use the FBX and the kit for the real game.
 
 ## Importing
 
@@ -72,4 +76,7 @@ python tools/triclaw/build.py       # model and textures
 python tools/triclaw/animate.py     # animations, about 20 seconds
 rojo build tools/triclaw/kit/default.project.json -o assets/triclaw/TriclawKit.rbxm
 lune run tools/triclaw/test_kit.luau
+python tools/triclaw/showcase.py    # also needs: pip install zstandard
+rojo build tools/triclaw/showcase/default.project.json -o assets/triclaw/Triclaw_Showcase.rbxl
+lune run tools/triclaw/test_showcase.luau
 ```
