@@ -5,6 +5,7 @@ Three-legged alien with a flower head. One skinned mesh, 17,976 triangles, 25 bo
 
 | File | Use |
 | --- | --- |
+| `Triclaw.rbxm` | **the finished Roblox model**: mesh, bones, textures, glow and all eight animations inside |
 | `Triclaw.fbx` | the rigged model, with colour, normal, roughness and metalness textures embedded |
 | `Triclaw_*.png` | the 2048 px texture set |
 | `Triclaw.blend` | Blender source, with one action per animation, 60 fps |
@@ -14,7 +15,15 @@ Three-legged alien with a flower head. One skinned mesh, 17,976 triangles, 25 bo
 The showcase is for showing people. Its script rebuilds the mesh from stored numbers each time it
 runs, so nothing has to be uploaded. Use the FBX and the kit for the real game.
 
-## Importing
+## Using the finished model
+
+Drag `Triclaw.rbxm` into Studio. The animations are KeyframeSequences in its `Animations` folder:
+right-click each one, choose **Save to Roblox**, and paste the ids into `TriclawAnimator`.
+The `Preview` script plays them all in Studio; delete it when you are done. The model is anchored.
+
+The mesh comes from the uploaded model asset 137021298744567 and the glow from image 90241958885223.
+
+## Importing the FBX yourself instead
 
 1. In Studio choose **Import 3D** and pick `Triclaw.fbx`. If a rig type is offered, choose Custom.
 2. Check the size in the importer: about 9.3 x 9.6 x 8 studs. If it is 100 times off, change the scale unit.
@@ -73,9 +82,12 @@ about 60, 18 and 10 degrees on bones 1, 2 and 3 is the full flower.
 ```bash
 pip install bpy numpy scipy pillow
 python tools/triclaw/build.py       # model and textures
+python tools/triclaw/export_fbx.py  # the FBX again, facing the right way for Roblox
 python tools/triclaw/animate.py     # animations, about 20 seconds
 rojo build tools/triclaw/kit/default.project.json -o assets/triclaw/TriclawKit.rbxm
 lune run tools/triclaw/test_kit.luau
+# after uploading the FBX as a Model and downloading what Roblox made of it:
+lune run tools/triclaw/assemble.luau uploaded.rbxm 90241958885223 assets/triclaw/Triclaw.rbxm
 python tools/triclaw/showcase.py    # also needs: pip install zstandard
 rojo build tools/triclaw/showcase/default.project.json -o assets/triclaw/Triclaw_Showcase.rbxl
 lune run tools/triclaw/test_showcase.luau
