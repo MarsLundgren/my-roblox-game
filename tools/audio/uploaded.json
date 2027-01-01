@@ -1,0 +1,210 @@
+{
+  "AlarmCritical": {
+    "sha256": "31d547d77eec4d789304599406f292ffaf305e1d21fdb81e597f47241b740de1",
+    "assetId": "94678871120350"
+  },
+  "AlarmWarning": {
+    "sha256": "bcef9f52d89cd59f7f6aa0db32f81a7fa642bd40eed67a29859438b130ec00ae",
+    "assetId": "124041851425151"
+  },
+  "BlasterFire": {
+    "sha256": "68d55008990c44f9aab7244731792c7a68c9489742e9741c911a703613a20f88",
+    "assetId": "94728921591558"
+  },
+  "BoltImpactArmor": {
+    "sha256": "b40ef1360bc6dbdef6a27a4ed47daa7c27f1977c83feb7b18e68cb327dd6bea6",
+    "assetId": "124365876085195"
+  },
+  "BoltImpactWorld": {
+    "sha256": "f72aa4d0ff08a66122537ad11b66acaf135e3baa067d23d5f6fb35093708e3bf",
+    "assetId": "103810728631665"
+  },
+  "ComponentFailure": {
+    "sha256": "f1b332da86871547d5ab29f0a1158e0eb2e45c266eb8a3a1dc467346bb9ec5b0",
+    "assetId": "93230635403348"
+  },
+  "CrouchHydraulic": {
+    "sha256": "c270f59eed74b5d3846527187d54684293c5976994a90dfbaed0b9043c563f13",
+    "assetId": "130878813626803"
+  },
+  "DeployUnfold": {
+    "sha256": "598f005c64a717c88c834cb462ce39f850df7a47d4198674778992bd99233135",
+    "assetId": "90750241296945"
+  },
+  "DisplayBoot": {
+    "sha256": "c004b5ea501024c58877f6fb061ab12914518ea1f16ab83fd5035027942dcbf1",
+    "assetId": "92538210692750"
+  },
+  "EmergencyShutdown": {
+    "sha256": "73693d5036b4ad1d6845b94d148bb1292ced19bf3ebece908ecd1332e5533bbc",
+    "assetId": "132551206695515"
+  },
+  "EngineCooling": {
+    "sha256": "23e8b7d8f059789d400f3ce163426cdc95f52ccb28a905fb42a11ef1c3bf9797",
+    "assetId": "128096766758643"
+  },
+  "EngineFailure": {
+    "sha256": "3863ea906697d4d698b4fb432d96bcd97faf18f40ec0c2e55f96bf96b5ee9a38",
+    "assetId": "95841131562550"
+  },
+  "EngineIdleLoop": {
+    "sha256": "1565ba27a59c68b6f9954f849460a6ce0f68e4c83ecb3c52bd7cbf3839ba31a3",
+    "assetId": "83446717860686"
+  },
+  "EngineRunLoop": {
+    "sha256": "d3e45cf013534d9f802357c25031cfcbf2a656ff4d64f76ddf40f9ce65bb272e",
+    "assetId": "77111157177500"
+  },
+  "EngineShutdown": {
+    "sha256": "6fdc15fcde4311ce62eedee044e2cccd2504f6efdfe195bfb5178d683c6fa5b7",
+    "assetId": "106222968938222"
+  },
+  "EngineStartup": {
+    "sha256": "04efb15d8c8bd74b555761e685da797cf5f68f4298abba4cc323f52a86659f11",
+    "assetId": "74413736410794"
+  },
+  "ExplosionLarge": {
+    "sha256": "7cf41d29277f14a7053cb9c6c81cfe38c833e539e21072e4aebce4889bcd3956",
+    "assetId": "123436556710073"
+  },
+  "ExplosionSmall": {
+    "sha256": "3172bc121cc4f82cc95950b719d24553693f9fd009ef3a824c064d04473a394e",
+    "assetId": "91102482345235"
+  },
+  "FootstepConcrete": {
+    "sha256": "ecda6a181dd7533312ac268ba91adb4037f07ddd4b5a5151b45f15ab7282f3f1",
+    "assetId": "134328830613948"
+  },
+  "FootstepDirt": {
+    "sha256": "2e27348c2c38a77160a466c6de2eacb453950c8b827ae14ee57cc82ea1abb84d",
+    "assetId": "102455614966584"
+  },
+  "FootstepGrass": {
+    "sha256": "bdd4b6378930670975bd5049328473d61b2e4cb0b2d0ab79a5ca9021f974e4a0",
+    "assetId": "120766399090658"
+  },
+  "FootstepMetal": {
+    "sha256": "74e0e0f80b590804e3637670a05a8d51b40ddee8be1a5fbd1f673cbb9b50c053",
+    "assetId": "137134870850715"
+  },
+  "FootstepSand": {
+    "sha256": "057761bd5df0f755223d2066014001f605cce3fdc5b9d5aa32430a35d8412de2",
+    "assetId": "99244603491212"
+  },
+  "FootstepSnow": {
+    "sha256": "96bddf0b86b940d317b3f5cb69675f918e8700b874cf41dd776f2f29ebb02163",
+    "assetId": "93876023861882"
+  },
+  "FootstepWater": {
+    "sha256": "4b6a094301bc70549c893f867dc974b851928c5e943b1b8920970e9053fe297d",
+    "assetId": "133331961216153"
+  },
+  "HydraulicHiss": {
+    "sha256": "8cc945d6cee92cab82e0ebe2d290a950f49ae7795aa1d1447eeb0238172c6abc",
+    "assetId": "75338549918847"
+  },
+  "JumpCharge": {
+    "sha256": "6fc1b1b000b28cc71759b801581928ce6db2a4fd16a696bfbdf81d71b82d1f41",
+    "assetId": "114101252412716"
+  },
+  "JumpLaunch": {
+    "sha256": "ddf5175404366669fa27d7ecce4f96c5b6f3e97b6e6a35badeb4adcb780cd20b",
+    "assetId": "81713732912679"
+  },
+  "LandingHeavy": {
+    "sha256": "a4e39c8ad6394cd0ef8014f15f73aa8c3ce76daaa3fdf6cda6f55fa700a5b562",
+    "assetId": "84735581132647"
+  },
+  "LockAchieved": {
+    "sha256": "495c778c533e30065761175e73f28a1e6bcf6f4428fe3ecdc98d7681182e457f",
+    "assetId": "91389227211036"
+  },
+  "LockAcquiring": {
+    "sha256": "d71cfc17b5d0af1799177d0511a195ee3d4623d46bc82fbd7acf419e0f02332c",
+    "assetId": "71454457832940"
+  },
+  "LockLost": {
+    "sha256": "5a3d6048fedfdb72f2e5a9ca9b1ca61534ce396371ac572d1609791cc73f1816",
+    "assetId": "127385283795571"
+  },
+  "MetalStress": {
+    "sha256": "5bda09297ed65bfd8838a448acd06314a8f8f84ab72db06b9020cb7ed3f847bb",
+    "assetId": "98804614038603"
+  },
+  "NotificationPing": {
+    "sha256": "f4f28994516ffbc7c9be7359f8b7d510384c2ebf20a5d376984a8eeea9ebdb39",
+    "assetId": "93385667260696"
+  },
+  "NotificationWarning": {
+    "sha256": "7c6f0930d1c52803c1816d6635b2196c284c3ec8599a8bd4385f06cdb9f33c8c",
+    "assetId": "116116007668757"
+  },
+  "ScanPulse": {
+    "sha256": "fa241f32b35c96fa9469fdd77b1ea3c31b87582353d4d099c2f8622ebed3409a",
+    "assetId": "110132066508425"
+  },
+  "ServoWhir": {
+    "sha256": "cac5341ef8b4bc56f01648de0d93fb298ca396da429a960c09483f6abf12eb51",
+    "assetId": "105915628160207"
+  },
+  "ShieldDepleted": {
+    "sha256": "d8e89d5d7ca2ad221ef51944471c85d3bfca9b6009fb5ae8ec74824d7f6082b1",
+    "assetId": "92388831244995"
+  },
+  "ShieldDown": {
+    "sha256": "ec8837db1e6acb7f39efcc367cdc72e6fb20360ad86ad341d8541f981d4a4d9d",
+    "assetId": "116043277793455"
+  },
+  "ShieldHitZap": {
+    "sha256": "73a8133ea4910922de11d14a9802279893db566356faac8d2efe754a5ddae505",
+    "assetId": "122007191723748"
+  },
+  "ShieldLoop": {
+    "sha256": "9f3df3474781a5dddf042c67b363ee7fe7c9d5bfa348cb529b98e0dea8ba9e6f",
+    "assetId": "126441542945230"
+  },
+  "ShieldUp": {
+    "sha256": "29f975437f5381cff48efdd82b067544efa0c31ab9b0498f8572c5fd98f54b0a",
+    "assetId": "133522131393422"
+  },
+  "SparksLoop": {
+    "sha256": "7053f29437d88a48a75cd4f046fbc22f226b87569e19fd190e8986d208db15d2",
+    "assetId": "140432875156265"
+  },
+  "StowFold": {
+    "sha256": "8d32ea1350d2ba3c06aca487475286af238c0efbb5112cb0437b1cbb410d01af",
+    "assetId": "111646874170206"
+  },
+  "SystemFailure": {
+    "sha256": "74248975019c04323d11a27d518bcaa3f7bbf04f010b874ce47a85ae7a631b49",
+    "assetId": "119806620722726"
+  },
+  "UiClick": {
+    "sha256": "a5c63ab760f52d4837b357e720019fb81ed4ed25d5c0fc747cd423b15148e01e",
+    "assetId": "137070766636536"
+  },
+  "UiConfirm": {
+    "sha256": "4903b2cfaa23b96701c9b622c8764e3a7ca34ba7a31fb2c1aba6ad4ec12ce2b1",
+    "assetId": "89743288503580"
+  },
+  "UiDenied": {
+    "sha256": "7e6b249ff29fd502168c801a9aad53594ddb5bd5bfeabcb82e420d7482de4d14",
+    "assetId": "97901902814592"
+  },
+  "UiHover": {
+    "sha256": "afc9ef1a71e53f0d41c7b58cb774bbaa375ffe8d09ce93bdf29ef0db93e764c6",
+    "assetId": "89962461188538"
+  },
+  "WeaponJam": {
+    "sha256": "d8a5efaf491e65de4e8b1779ec8516b53a9f856d5fcd629f4866b3686f04f01b",
+    "assetId": "103270777045220"
+  },
+  "WeaponOverheat": {
+    "sha256": "119d1ccd7a41380020b224e7ab6aa51fc7f4364a2c2f279d7fc2300679b7ec96",
+    "assetId": "100509882286809"
+  },
+  "WeaponReady": {
+    "sha256": "4994d99c98b8f89a4e914b864dddd10122cb0aeac30ae9f3c56ce68c31d22248",
+    "assetId": "134134201661558"
+  }
+}
