@@ -5,10 +5,11 @@ Three-legged alien with a flower head. One skinned mesh, 17,976 triangles, 25 bo
 
 | File | Use |
 | --- | --- |
-| `Triclaw.rbxm` | **the finished Roblox model**: mesh, bones, textures, glow and all eight animations inside |
+| `Triclaw.rbxm` | **the finished Roblox model**: mesh, bones, textures, glow, all eight animations and the fight script inside |
 | `Triclaw.fbx` | the rigged model, with colour, normal, roughness and metalness textures embedded |
 | `Triclaw_*.png` | the 2048 px texture set |
 | `Triclaw.blend` | Blender source, with one action per animation, 60 fps |
+| `TriclawAI.rbxm` | the fight script on its own; drop it inside an installed Triclaw model |
 | `TriclawKit.rbxm` | the eight animations as KeyframeSequences, an installer and a small track loader |
 | `Triclaw_Showcase.rbxl` | opens on its own: press Play in Studio and pick an animation |
 
@@ -19,7 +20,13 @@ runs, so nothing has to be uploaded. Use the FBX and the kit for the real game.
 
 Drag `Triclaw.rbxm` into Studio. The animations are KeyframeSequences in its `Animations` folder:
 right-click each one, choose **Save to Roblox**, and paste the ids into `TriclawAnimator`.
-The `Preview` script plays them all in Studio; delete it when you are done. The model is anchored.
+Until a clip has an id it only plays in Studio.
+
+`TriclawAI` makes it fight as soon as the game runs. The settings (health, damage, speed, ranges,
+respawn) are at the top of that script. It wanders near where you placed it, hunts players it can
+reach, claws up close, roars and pounces, and jumps on walls. Any weapon that damages a `Humanoid`
+works on it; the `Humanoid` and hit parts are in the model's `Hitbox`, created when the game starts.
+While its mouth is open in Attack1, any damage kills it at once.
 
 The mesh comes from the uploaded model asset 137021298744567 and the glow from image 90241958885223.
 
@@ -86,6 +93,8 @@ python tools/triclaw/export_fbx.py  # the FBX again, facing the right way for Ro
 python tools/triclaw/animate.py     # animations, about 20 seconds
 rojo build tools/triclaw/kit/default.project.json -o assets/triclaw/TriclawKit.rbxm
 lune run tools/triclaw/test_kit.luau
+rojo build tools/triclaw/fight/default.project.json -o assets/triclaw/TriclawAI.rbxm
+lune run tools/triclaw/test_fight.luau  # the fight script in a simulated world
 # after uploading the FBX as a Model and downloading what Roblox made of it:
 lune run tools/triclaw/assemble.luau uploaded.rbxm 90241958885223 assets/triclaw/Triclaw.rbxm
 python tools/triclaw/showcase.py    # also needs: pip install zstandard

@@ -22,6 +22,14 @@ end
 env = { require = load, CFrame = roblox.CFrame, Vector3 = roblox.Vector3, Instance = roblox.Instance, game = {}, workspace = {} }
 load(kit.Install)(model)
 
+-- the brain replaces the looping preview
+model.Preview:Destroy()
+local poses = model:FindFirstChild("InitialPoses")
+if poses then
+	poses:Destroy() -- leftovers from Roblox's importer
+end
+roblox.deserializeModel(fs.readFile("assets/triclaw/TriclawAI.rbxm"))[1].Parent = model
+
 model.Name = "Triclaw"
 model.PrimaryPart = part
 part.Anchored = true
