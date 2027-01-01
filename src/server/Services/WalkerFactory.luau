@@ -133,7 +133,33 @@ function WalkerFactory.Init(registry: { [string]: any })
 	services = registry
 end
 
+-- Loads the uploaded walker model (Config.Rig.MeshAssetId) into
+-- ReplicatedStorage.WalkerAssets when it was not imported in Studio.
+local function loadMeshAsset()
+	if RigBuilder.MeshSource() or Config.Rig.MeshAssetId <= 0 then
+		return
+	end
+	local ok, result = pcall(function()
+		return game:GetService("InsertService"):LoadAsset(Config.Rig.MeshAssetId)
+	end)
+	if not ok or not result then
+		warn("[Walker] Could not load walker model asset " .. Config.Rig.MeshAssetId .. ": " .. tostring(result))
+		return
+	end
+	local model = result:FindFirstChildWhichIsA("Model") or result
+	model.Name = Config.Rig.MeshModelName
+	local assets = ReplicatedStorage:FindFirstChild("WalkerAssets")
+	if not assets then
+		assets = Instance.new("Folder")
+		assets.Name = "WalkerAssets"
+		assets.Parent = ReplicatedStorage
+	end
+	model.Parent = assets
+	print("[Walker] Loaded walker model asset " .. Config.Rig.MeshAssetId)
+end
+
 function WalkerFactory.Start()
+	loadMeshAsset()
 	WalkerFactory.Folder()
 end
 

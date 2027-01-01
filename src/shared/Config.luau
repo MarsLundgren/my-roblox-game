@@ -44,6 +44,10 @@ Config.Rig = {
 	-- Extra rotation applied inside every imported MeshPart. Leave identity unless
 	-- the importer rotated the meshes (see docs/INSTALL.md, "Orientation check").
 	ImportRotation = CFrame.identity,
+	-- Roblox asset id of the uploaded walker model (tools/rig/upload_model.py).
+	-- When ReplicatedStorage.WalkerAssets has no imported model, the server
+	-- loads this asset at start. 0 = not uploaded (proxy parts are used).
+	MeshAssetId = 0,
 	-- Tolerance (fraction) when comparing imported MeshPart sizes to the manifest.
 	SizeTolerance = 0.08,
 	-- Physics root collider, in model space (origin on the ground under the hips).
